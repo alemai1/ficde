@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FICDE - Chat de Repaso Inteligente</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        :root {
+            --color-primary: #208AA0;
+            --color-secondary: #E6814B;
+            --color-bg: #0F1419;
+            --color-surface: #1A1F2E;
+            --color-card: #252D3D;
+            --color-text: #E8E8E8;
+            --color-text-secondary: #A9B1BF;
+            --color-accent: #FFE5D9;
+            --color-success: #4ECB9E;
+            --color-warning: #F5A623;
+            --spacing-sm: 8px;
+            --spacing-md: 16px;
+            --spacing-lg: 24px;
+            --border-radius: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--color-bg) 0%, #1a2332 100%);
+            color: var(--color-text);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 320px;
+            background: var(--color-surface);
+            border-right: 1px solid rgba(32, 138, 160, 0.2);
+            padding: var(--spacing-lg);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-md);
+        }
+
+        .sidebar-header {
+            text-align: center;
+            padding-bottom: var(--spacing-md);
+            border-bottom: 1px solid rgba(230, 129, 75, 0.2);
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--color-secondary), var(--color-primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .tagline {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            font-style: italic;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, var(--color-secondary), var(--color-primary));
+            border: none;
+            color: white;
+            padding: var(--spacing-md) var(--spacing-lg);
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            width: 100%;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(230, 129, 75, 0.3);
+        }
+
+        .settings-section {
+            background: var(--color-card);
+            border-radius: var(--border-radius);
+            padding: var(--spacing-md);
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-md);
+        }
+
+        .setting-item {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+        }
+
+        .setting-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--color-text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .setting-value {
+            font-size: 14px;
+            color: var(--color-text);
+            font-weight: 500;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: var(--color-secondary);
+        }
+
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--color-bg);
+        }
+
+        .chat-header {
+            background: var(--color-surface);
+            border-bottom: 1px solid rgba(32, 138, 160, 0.2);
+            padding: var(--spacing-md) var(--spacing-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--color-text);
+        }
+
+        .session-info {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            display: flex;
+            gap: var(--spacing-md);
+        }
+
+        .session-stat {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .stat-label {
+            color: var(--color-text-secondary);
+        }
+
+        .stat-value {
+            color: var(--color-secondary);
+            font-weight: 600;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--spacing-lg);
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-md);
+        }
+
+        .chat-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb {
+            background: rgba(230, 129, 75, 0.3);
+            border-radius: 3px;
+        }
+
+        .message {
+            display: flex;
+            gap: var(--spacing-md);
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.tutor {
+            justify-content: flex-start;
+        }
+
+        .tutor-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .message-content {
+            max-width: 70%;
+            background: var(--color-card);
+            padding: var(--spacing-md);
+            border-radius: var(--border-radius);
+            border-left: 3px solid transparent;
+            line-height: 1.6;
+        }
+
+        .message.tutor .message-content {
+            border-left-color: var(--color-secondary);
+            background: rgba(230, 129, 75, 0.08);
+        }
+
+        .message.user .message-content {
+            border-left-color: var(--color-primary);
+            background: rgba(32, 138, 160, 0.08);
+        }
+
+        .message-text {
+            font-size: 14px;
+            color: var(--color-text);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            gap: var(--spacing-lg);
+            padding: var(--spacing-lg);
+        }
+
+        .welcome-icon {
+            font-size: 80px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .welcome-title {
+            font-size: 32px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--color-secondary), var(--color-primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+        }
+
+        .welcome-subtitle {
+            font-size: 16px;
+            color: var(--color-text-secondary);
+            max-width: 500px;
+            line-height: 1.6;
+        }
+
+        .pdf-upload-section {
+            background: var(--color-card);
+            border-radius: var(--border-radius);
+            border: 2px dashed rgba(230, 129, 75, 0.4);
+            padding: var(--spacing-lg);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .pdf-upload-section:hover {
+            border-color: var(--color-secondary);
+            background: rgba(230, 129, 75, 0.08);
+        }
+
+        .pdf-upload-section.drag-over {
+            border-color: var(--color-secondary);
+            background: rgba(230, 129, 75, 0.15);
+        }
+
+        .pdf-upload-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--color-text);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .pdf-upload-hint {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-top: var(--spacing-sm);
+        }
+
+        .pdf-file-name {
+            font-size: 13px;
+            color: var(--color-secondary);
+            margin-top: var(--spacing-md);
+            font-weight: 500;
+        }
+
+        .pdf-loading {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-top: var(--spacing-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-sm);
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-md);
+            margin-top: var(--spacing-md);
+        }
+
+        .option-btn {
+            background: var(--color-card);
+            border: 1px solid rgba(230, 129, 75, 0.3);
+            border-radius: var(--border-radius);
+            padding: var(--spacing-md);
+            color: var(--color-text);
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            text-align: left;
+            font-weight: 500;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(230, 129, 75, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .option-btn:hover {
+            border-color: var(--color-secondary);
+            background: rgba(230, 129, 75, 0.1);
+            transform: translateX(5px);
+        }
+
+        .option-btn:hover::before {
+            left: 100%;
+        }
+
+        .option-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .option-letter {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            background: linear-gradient(135deg, var(--color-secondary), var(--color-primary));
+            border-radius: 50%;
+            text-align: center;
+            line-height: 24px;
+            margin-right: var(--spacing-md);
+            font-weight: 700;
+            color: white;
+            font-size: 12px;
+        }
+
+        .audio-section {
+            background: var(--color-card);
+            border-radius: var(--border-radius);
+            padding: var(--spacing-md);
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-md);
+            border: 1px solid rgba(230, 129, 75, 0.2);
+        }
+
+        .audio-header {
+            text-align: center;
+            padding-bottom: var(--spacing-sm);
+            border-bottom: 1px solid rgba(230, 129, 75, 0.15);
+        }
+
+        .audio-controls {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-md);
+        }
+
+        .audio-item {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+        }
+
+        .audio-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--color-text);
+        }
+
+        .audio-toggle {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+
+        .audio-checkbox {
+            display: none;
+        }
+
+        .toggle-switch {
+            width: 40px;
+            height: 20px;
+            background: rgba(230, 129, 75, 0.3);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            display: block;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .audio-checkbox:checked + .toggle-switch {
+            background: var(--color-secondary);
+        }
+
+        .audio-checkbox:checked + .toggle-switch::after {
+            left: 22px;
+        }
+
+        .audio-slider {
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(230, 129, 75, 0.2);
+            outline: none;
+            cursor: pointer;
+            accent-color: var(--color-secondary);
+        }
+
+        .audio-slider:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .flashcard-container {
+            background: linear-gradient(135deg, var(--color-secondary), var(--color-primary));
+            border-radius: var(--border-radius);
+            padding: var(--spacing-lg);
+            margin-top: var(--spacing-md);
+            min-height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            color: white;
+            font-weight: 600;
+            font-size: 16px;
+            user-select: none;
+            word-wrap: break-word;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--color-secondary), var(--color-primary));
+            border: none;
+            color: white;
+            padding: var(--spacing-md) var(--spacing-lg);
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(230, 129, 75, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--color-card);
+            border: 1px solid rgba(230, 129, 75, 0.3);
+            color: var(--color-text);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(230, 129, 75, 0.1);
+            border-color: var(--color-secondary);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid rgba(32, 138, 160, 0.2);
+                max-height: 200px;
+                overflow-x: auto;
+            }
+
+            .message-content {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">FICDE</div>
+                <div class="tagline">Chat de Repaso Inteligente</div>
+            </div>
+
+            <div class="pdf-upload-section" id="pdfUpload">
+                <div class="pdf-upload-label">📄 Sube tu PDF</div>
+                <div class="pdf-upload-hint">Arrastra aquí o haz clic para seleccionar</div>
+                <input type="file" id="pdfInput" accept=".pdf" />
+                <div id="pdfFileName" class="pdf-file-name"></div>
+                <div id="pdfLoading" class="pdf-loading" style="display: none;"></div>
+            </div>
+
+            <button class="start-btn" id="startBtn" onclick="startChatSession()" disabled style="opacity: 0.5; cursor: not-allowed;">🎓 INICIAR CHAT</button>
+
+            <div class="settings-section">
+                <div class="setting-item">
+                    <div class="setting-label">Duración Sesión</div>
+                    <div class="setting-value"><span id="durationValue">15</span> min</div>
+                    <input type="range" id="duration" min="5" max="45" value="15" step="5" />
+                </div>
+            </div>
+
+            <div class="audio-section">
+                <div class="audio-header">
+                    <div class="setting-label">🎵 Sonido Ambiente</div>
+                </div>
+                
+                <div class="audio-controls">
+                    <div class="audio-item">
+                        <div class="audio-label">Música Lofi</div>
+                        <div class="audio-toggle">
+                            <input type="checkbox" id="lofiMusic" class="audio-checkbox" />
+                            <label for="lofiMusic" class="toggle-switch"></label>
+                        </div>
+                        <input type="range" id="lofiVolume" class="audio-slider" min="0" max="100" value="50" disabled />
+                    </div>
+
+                    <div class="audio-item">
+                        <div class="audio-label">🌧️ Lluvia</div>
+                        <div class="audio-toggle">
+                            <input type="checkbox" id="rainSound" class="audio-checkbox" />
+                            <label for="rainSound" class="toggle-switch"></label>
+                        </div>
+                        <input type="range" id="rainVolume" class="audio-slider" min="0" max="100" value="30" disabled />
+                    </div>
+
+                    <div class="audio-item">
+                        <div class="audio-label">☕ Cafetería</div>
+                        <div class="audio-toggle">
+                            <input type="checkbox" id="cafeSound" class="audio-checkbox" />
+                            <label for="cafeSound" class="toggle-switch"></label>
+                        </div>
+                        <input type="range" id="cafeVolume" class="audio-slider" min="0" max="100" value="30" disabled />
+                    </div>
+
+                    <div class="audio-item">
+                        <div class="audio-label">📚 Biblioteca</div>
+                        <div class="audio-toggle">
+                            <input type="checkbox" id="librarySound" class="audio-checkbox" />
+                            <label for="librarySound" class="toggle-switch"></label>
+                        </div>
+                        <input type="range" id="libraryVolume" class="audio-slider" min="0" max="100" value="30" disabled />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main">
+            <div class="chat-header">
+                <div class="chat-title">🎓 Sesión de Repaso</div>
+                <div class="session-info">
+                    <div class="session-stat">
+                        <span class="stat-label">✅ Correctas:</span>
+                        <span class="stat-value" id="correctCount">0</span>
+                    </div>
+                    <div class="session-stat">
+                        <span class="stat-label">❓ Preguntas:</span>
+                        <span class="stat-value" id="questionCount">0</span>
+                    </div>
+                    <div class="session-stat">
+                        <span class="stat-label">⏱️ Tiempo:</span>
+                        <span class="stat-value" id="timeDisplay">00:00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-container" id="chatContainer">
+                <div class="welcome-screen" id="welcomeScreen">
+                    <div class="welcome-icon">📚</div>
+                    <div class="welcome-title">FICDE - Chat de Repaso Inteligente</div>
+                    <div class="welcome-subtitle">
+                        Soy tu tutor de repaso inteligente. Carga tu material, identificaré automáticamente los temas principales y te crearé actividades personalizadas para dominarlos. Aprenderás de forma interactiva con preguntas generadas directamente de tu contenido.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // VARIABLES GLOBALES
+        // ============================================
+        let audioContext = null;
+        let audioSystem = { lofi: null, rain: null, cafe: null, library: null };
+        let audioOscillators = [];
+        let selectedTopic = null;
+        let topicContent = '';
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let correctAnswers = 0;
+        let sessionStartTime = null;
+        let sessionActive = false;
+        let timerInterval = null;
+        let pdfText = '';
+        let pdfFileName = '';
+        let extractedThemes = [];
+
+        // ============================================
+        // AUDIO FUNCTIONS
+        // ============================================
+        function initializeAudio() {
+            if (audioContext) return;
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+            createLofiMusic();
+            createRainSound();
+            createCafeSound();
+            createLibrarySound();
+            setupAudioControls();
+        }
+
+        function createLofiMusic() {
+            const notes = [130.81, 146.83, 164.81, 196.00, 246.94];
+            const masterGain = audioContext.createGain();
+            masterGain.connect(audioContext.destination);
+            masterGain.gain.value = 0;
+            let noteIndex = 0;
+            const playNote = () => {
+                if (!audioContext) return;
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                const filter = audioContext.createBiquadFilter();
+                osc.type = 'triangle';
+                osc.frequency.value = notes[noteIndex % notes.length];
+                filter.type = 'lowpass';
+                filter.frequency.value = 2000;
+                gain.gain.setValueAtTime(0.12, audioContext.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.02, audioContext.currentTime + 1.2);
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(masterGain);
+                osc.start(audioContext.currentTime);
+                osc.stop(audioContext.currentTime + 1.2);
+                audioOscillators.push(osc);
+                noteIndex++;
+                setTimeout(playNote, 1300);
+            };
+            playNote();
+            audioSystem.lofi = { masterGain };
+        }
+
+        function createRainSound() {
+            const masterGain = audioContext.createGain();
+            masterGain.connect(audioContext.destination);
+            masterGain.gain.value = 0;
+            const noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate * 2, audioContext.sampleRate);
+            const noiseData = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseBuffer.length; i++) {
+                noiseData[i] = Math.random() * 2 - 1;
+            }
+            for (let i = 0; i < 3; i++) {
+                const source = audioContext.createBufferSource();
+                const filter = audioContext.createBiquadFilter();
+                const gain = audioContext.createGain();
+                source.buffer = noiseBuffer;
+                source.loop = true;
+                filter.type = 'lowpass';
+                filter.frequency.value = 3000 + (i * 1000);
+                gain.gain.value = 0.15;
+                source.connect(filter);
+                filter.connect(gain);
+                gain.connect(masterGain);
+                source.start();
+            }
+            audioSystem.rain = { masterGain };
+        }
+
+        function createCafeSound() {
+            const masterGain = audioContext.createGain();
+            masterGain.connect(audioContext.destination);
+            masterGain.gain.value = 0;
+            const noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate * 2, audioContext.sampleRate);
+            const noiseData = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseBuffer.length; i++) {
+                noiseData[i] = Math.random() * 2 - 1;
+            }
+            for (let i = 0; i < 2; i++) {
+                const source = audioContext.createBufferSource();
+                const filter = audioContext.createBiquadFilter();
+                const gain = audioContext.createGain();
+                source.buffer = noiseBuffer;
+                source.loop = true;
+                filter.type = i === 0 ? 'bandpass' : 'highpass';
+                filter.frequency.value = i === 0 ? 2000 : 1000;
+                gain.gain.value = 0.12;
+                source.connect(filter);
+                filter.connect(gain);
+                gain.connect(masterGain);
+                source.start();
+            }
+            audioSystem.cafe = { masterGain };
+        }
+
+        function createLibrarySound() {
+            const masterGain = audioContext.createGain();
+            masterGain.connect(audioContext.destination);
+            masterGain.gain.value = 0;
+            const noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate * 3, audioContext.sampleRate);
+            const noiseData = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseBuffer.length; i++) {
+                noiseData[i] = (Math.random() * 2 - 1) * 0.3;
+            }
+            const source = audioContext.createBufferSource();
+            const filter = audioContext.createBiquadFilter();
+            const gain = audioContext.createGain();
+            source.buffer = noiseBuffer;
+            source.loop = true;
+            filter.type = 'lowpass';
+            filter.frequency.value = 1500;
+            gain.gain.value = 0.08;
+            source.connect(filter);
+            filter.connect(gain);
+            gain.connect(masterGain);
+            source.start();
+            audioSystem.library = { masterGain };
+        }
+
+        function setupAudioControls() {
+            ['lofiMusic', 'rainSound', 'cafeSound', 'librarySound'].forEach(id => {
+                const checkbox = document.getElementById(id);
+                const volumeId = id.replace('Sound', 'Volume').replace('Music', 'Volume');
+                const volumeSlider = document.getElementById(volumeId);
+                const audioKey = id.replace('Music', 'lofi').replace('Sound', '');
+                
+                checkbox.addEventListener('change', (e) => {
+                    const system = audioSystem[audioKey] || audioSystem['lofi'];
+                    if (system && system.masterGain) {
+                        if (e.target.checked) {
+                            system.masterGain.gain.setTargetAtTime(parseFloat(volumeSlider.value) / 100 * 0.3, audioContext.currentTime, 0.1);
+                        } else {
+                            system.masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.1);
+                        }
+                        volumeSlider.disabled = !e.target.checked;
+                    }
+                });
+
+                volumeSlider.addEventListener('input', (e) => {
+                    if (checkbox.checked) {
+                        const system = audioSystem[audioKey] || audioSystem['lofi'];
+                        if (system && system.masterGain) {
+                            system.masterGain.gain.setTargetAtTime(parseFloat(e.target.value) / 100 * 0.3, audioContext.currentTime, 0.01);
+                        }
+                    }
+                });
+            });
+        }
+
+        // ============================================
+        // CHAT FUNCTIONS
+        // ============================================
+        function startChatSession() {
+            if (!pdfText) {
+                addTutorMessage('❌ Por favor carga un PDF primero');
+                return;
+            }
+            
+            initializeAudio();
+            const chatContainer = document.getElementById('chatContainer');
+            chatContainer.innerHTML = '';
+            
+            sessionStartTime = Date.now();
+            sessionActive = true;
+            currentQuestionIndex = 0;
+            correctAnswers = 0;
+
+            addTutorMessage(`¡Hola! 👋 Bienvenido al Chat de Repaso Inteligente de FICDE.`);
+            setTimeout(() => {
+                addTutorMessage(`📄 He analizado tu PDF: "${pdfFileName}"`);
+                setTimeout(() => {
+                    addTutorMessage(`⏳ Identificando temas principales...`);
+                    setTimeout(() => {
+                        extractedThemes = extractThemesFromPdf();
+                        
+                        if (!extractedThemes || extractedThemes.length === 0) {
+                            addTutorMessage('❌ No pude extraer temas del PDF. Intenta con otro material.');
+                            return;
+                        }
+                        
+                        const themeWord = extractedThemes.length === 1 ? 'tema' : 'temas';
+                        addTutorMessage(`✅ Encontré ${extractedThemes.length} ${themeWord} principales. ¿Cuál deseas repasar?`);
+                        setTimeout(() => {
+                            showThemeSelection(extractedThemes);
+                        }, 800);
+                    }, 1200);
+                }, 1200);
+            }, 1000);
+
+            startTimer();
+        }
+
+        function showThemeSelection(themes) {
+            const chatContainer = document.getElementById('chatContainer');
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options-container';
+
+            themes.forEach((theme, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                const themePreview = theme.title.length > 60 ? theme.title.substring(0, 57) + '...' : theme.title;
+                btn.innerHTML = `<span class="option-letter">${index + 1}</span><span class="option-text">${themePreview}</span>`;
+                btn.onclick = () => selectTheme(theme);
+                optionsDiv.appendChild(btn);
+            });
+
+            chatContainer.appendChild(optionsDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function selectTheme(theme) {
+            const chatContainer = document.getElementById('chatContainer');
+            const optionsDiv = chatContainer.querySelector('.options-container');
+            if (optionsDiv) optionsDiv.remove();
+
+            selectedTopic = theme;
+            topicContent = theme.fullContent;
+            
+            addTutorMessage('✅ Perfecto, vamos a repasar: ' + theme.title);
+            
+            setTimeout(() => {
+                addTutorMessage('⏳ Generando preguntas y actividades...');
+                
+                setTimeout(() => {
+                    // Intento normal
+                    questions = generateQuestionsFromTopicContent(topicContent);
+
+                    // Fallback: si no generó nada, fuerza preguntas simples
+                    if (!questions || questions.length === 0) {
+                        questions = generateEmergencyQuestions(topicContent);
+                    }
+
+                    // Si aun así no hay nada, mensaje de error ÚNICO (sin reinicios)
+                    if (!questions || questions.length === 0) {
+                        addTutorMessage('❌ No pude generar preguntas con este contenido. Prueba con otro PDF o revisa el formato del texto.');
+                        return;
+                    }
+
+                    addTutorMessage('✅ He generado ' + questions.length + ' preguntas y actividades. ¡Vamos a repasar!');
+                    
+                    setTimeout(() => {
+                        startQuiz();
+                    }, 1500);
+                }, 1500);
+            }, 1000);
+        }
+
+        function cleanText(text) {
+            return text
+                .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+                .replace(/[^\w\s\.\,\?\!\:\-áéíóúñüÁÉÍÓÚÑÜ()]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function extractThemesFromPdf() {
+            if (!pdfText || pdfText.trim().length === 0) {
+                return [];
+            }
+
+            const cleanedText = cleanText(pdfText);
+            const themes = [];
+
+            const paragraphs = cleanedText.split(/\n\n+/).filter(p => p.trim().length > 100);
+
+            if (paragraphs.length === 0) {
+                return [];
+            }
+
+            const allAnalysis = analyzeContentForKeyPoints(cleanedText);
+            
+            if (allAnalysis.mainConcepts.length >= 2) {
+                const conceptContent = paragraphs.slice(0, 2).join(' ');
+                if (conceptContent.length > 150) {
+                    themes.push({
+                        title: '📌 Conceptos Fundamentales',
+                        fullContent: conceptContent,
+                        category: 'concepts'
+                    });
+                }
+            }
+
+            if (allAnalysis.definitions.length >= 2) {
+                const defContent = allAnalysis.definitions.slice(0, 5).join(' ');
+                if (defContent.length > 150) {
+                    themes.push({
+                        title: '📚 Definiciones Clave',
+                        fullContent: defContent,
+                        category: 'definitions'
+                    });
+                }
+            }
+
+            if (allAnalysis.characteristics.length >= 2) {
+                const charContent = allAnalysis.characteristics.slice(0, 5).join(' ');
+                if (charContent.length > 150) {
+                    themes.push({
+                        title: '⭐ Características Importantes',
+                        fullContent: charContent,
+                        category: 'characteristics'
+                    });
+                }
+            }
+
+            if (allAnalysis.processes.length >= 2) {
+                const procContent = allAnalysis.processes.slice(0, 5).join(' ');
+                if (procContent.length > 150) {
+                    themes.push({
+                        title: '🔄 Procesos y Procedimientos',
+                        fullContent: procContent,
+                        category: 'processes'
+                    });
+                }
+            }
+
+            if (allAnalysis.examples.length >= 2) {
+                const exContent = allAnalysis.examples.slice(0, 5).join(' ');
+                if (exContent.length > 150) {
+                    themes.push({
+                        title: '💡 Ejemplos y Aplicaciones',
+                        fullContent: exContent,
+                        category: 'examples'
+                    });
+                }
+            }
+
+            if (paragraphs.length > 0) {
+                const generalContent = paragraphs.slice(0, 3).join(' ');
+                if (generalContent.length > 200 && themes.length < 6) {
+                    themes.push({
+                        title: '📖 Contenido General del Material',
+                        fullContent: generalContent,
+                        category: 'general'
+                    });
+                }
+            }
+
+            return themes.length > 0 ? themes : [];
+        }
+
+        function analyzeContentForKeyPoints(topicContent) {
+            const cleanedContent = cleanText(topicContent);
+            const analysis = {
+                definitions: [],
+                mainConcepts: [],
+                characteristics: [],
+                examples: [],
+                processes: [],
+                allSentences: []
+            };
+            
+            const sentenceRegex = /[^.!?]*[.!?]+/g;
+            const sentences = (cleanedContent.match(sentenceRegex) || [])
+                .map(s => s.replace(/[.!?]+$/, '').trim())
+                .filter(s => s.length > 10);
+            
+            analysis.allSentences = sentences;
+            
+            sentences.forEach(sent => {
+                if (sent.match(/\bes\b|\bsignifica\b|\bdefine\b|\bdenomina\b|\bse llama\b|\bconsiste\b/i)) {
+                    analysis.definitions.push(sent);
+                } else if (sent.match(/ejemplo|caso|aplicación|instancia|ocurrencia/i)) {
+                    analysis.examples.push(sent);
+                } else if (sent.match(/característica|propiedad|cualidad|atributo|rasgo|aspecto/i)) {
+                    analysis.characteristics.push(sent);
+                } else if (sent.match(/paso|etapa|procedimiento|proceso|fase|fases|método/i)) {
+                    analysis.processes.push(sent);
+                } else if (sent.length > 20) {
+                    analysis.mainConcepts.push(sent);
+                }
+            });
+            
+            return analysis;
+        }
+        
+        function generateQuestionsFromTopicContent(topicContent) {
+            // VALIDACIÓN MÍNIMA: Solo verifica que haya contenido
+            if (!topicContent || topicContent.trim().length === 0) {
+                return [];
+            }
+            
+            const analysis = analyzeContentForKeyPoints(topicContent);
+            const questions = [];
+            
+            // Si no hay oraciones, intenta generar de todas formas desde párrafos
+            let allSentences = analysis.allSentences;
+            if (allSentences.length === 0) {
+                // Fallback: genera oraciones artificiales del contenido
+                allSentences = topicContent.split(/[\.\!\?]+/).map(s => s.trim()).filter(s => s.length > 10);
+            }
+            
+            // Si aún no hay contenido, retorna vacío
+            if (allSentences.length === 0) {
+                return [];
+            }
+            
+            try {
+                const definitions = analysis.definitions.length > 0 ? analysis.definitions : allSentences.slice(0, 3);
+                const examples = analysis.examples.length > 0 ? analysis.examples : allSentences.slice(Math.max(0, allSentences.length - 5), allSentences.length);
+                const characteristics = analysis.characteristics.length > 0 ? analysis.characteristics : allSentences.slice(1, 4);
+                const processes = analysis.processes.length > 0 ? analysis.processes : allSentences.slice(2, 5);
+                
+                // Preguntas de Opción Múltiple
+                [definitions, characteristics, examples, processes].forEach((category, idx) => {
+                    if (category.length > 0) {
+                        questions.push({
+                            type: 'multiple',
+                            question: ['¿Cuál es la afirmación correcta?', '¿Cuál de estas características es correcta?', '¿Cuál es un ejemplo correcto?', '¿Cuál es el procedimiento correcto?'][idx] || '¿Cuál es correcta?',
+                            options: generateSmartOptions(category[0], category.slice(1, 4)),
+                            correct: 0,
+                            explanation: category[0]
+                        });
+                    }
+                });
+                
+                // Preguntas Verdadero/Falso
+                [definitions, characteristics, examples, processes].forEach((category) => {
+                    if (category.length > 1) {
+                        questions.push({
+                            type: 'truefalse',
+                            question: category[1],
+                            correct: true,
+                            explanation: category[1]
+                        });
+                    }
+                });
+                
+                // Flashcards
+                [definitions, characteristics, examples, processes].forEach((category, idx) => {
+                    if (category.length > 0) {
+                        const icons = ['📝', '⭐', '💡', '🔄'];
+                        const firstWords = category[0].split(' ').slice(0, 10).join(' ');
+                        questions.push({
+                            type: 'flashcard',
+                            question: icons[idx] + ' ' + firstWords + '...',
+                            answer: category[0]
+                        });
+                    }
+                });
+                
+                // Adivinanzas con oraciones aleatorias
+                while (questions.length < 10 && allSentences.length > 0) {
+                    const randomIdx = Math.floor(Math.random() * allSentences.length);
+                    const sentence = allSentences[randomIdx];
+                    if (sentence && sentence.length > 15) {
+                        questions.push({
+                            type: 'multiple',
+                            question: '¿Cuál describe mejor: "' + sentence.substring(0, 40) + '..."?',
+                            options: generateSmartOptions(sentence, allSentences.filter((_, i) => i !== randomIdx).slice(0, 3)),
+                            correct: 0,
+                            explanation: sentence
+                        });
+                    }
+                }
+                
+                // Garantiza mínimo 10 preguntas
+                while (questions.length < 10) {
+                    const idx = Math.floor(Math.random() * allSentences.length);
+                    if (allSentences[idx] && allSentences[idx].length > 10) {
+                        questions.push({
+                            type: 'multiple',
+                            question: '¿Cuál es correcto?',
+                            options: generateSmartOptions(allSentences[idx], allSentences.slice(0, 3)),
+                            correct: 0,
+                            explanation: allSentences[idx]
+                        });
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Error generando preguntas:', error);
+                return [];
+            }
+            
+            return questions.slice(0, 20);
+        }
+
+        function generateSmartOptions(correctAnswer, sentences) {
+            if (!correctAnswer) {
+                return ['Opción A', 'Opción B', 'Opción C', 'Opción D'];
+            }
+            
+            const options = [];
+            const optionsSet = new Set();
+            
+            if (correctAnswer.length > 5) {
+                options.push(correctAnswer.substring(0, 150));
+                optionsSet.add(correctAnswer.toLowerCase().substring(0, 50));
+            }
+            
+            if (Array.isArray(sentences) && sentences.length > 0) {
+                sentences.forEach(sentence => {
+                    if (options.length >= 4 || !sentence) return;
+                    const lowerSent = sentence.toLowerCase().substring(0, 50);
+                    if (!optionsSet.has(lowerSent)) {
+                        options.push(sentence.substring(0, 150));
+                        optionsSet.add(lowerSent);
+                    }
+                });
+            }
+            
+            while (options.length < 4) {
+                options.push('Opción ' + String.fromCharCode(65 + options.length));
+            }
+            
+            return options.slice(0, 4).sort(() => Math.random() - 0.5);
+        }
+
+        function generateEmergencyQuestions(topicContent) {
+            const text = (topicContent || '').trim();
+            if (text.length < 50) {
+                return [];
+            }
+
+            // Cortar el texto en frases simples
+            const sentences = text.split(/[\.\!\?]+/).map(s => s.trim()).filter(s => s.length > 15);
+            if (sentences.length === 0) return [];
+
+            const qs = [];
+
+            // 1) Preguntas de verdadero/falso usando frases tal cual
+            sentences.slice(0, 3).forEach(s => {
+                qs.push({
+                    type: 'truefalse',
+                    question: s,
+                    correct: true,
+                    explanation: s
+                });
+            });
+
+            // 2) Opción múltiple muy simple usando frases como opciones
+            const base = sentences[0];
+            const distractores = sentences.slice(1, 4);
+            if (base) {
+                const options = [];
+                options.push(base);
+                distractores.forEach(d => options.push(d));
+                while (options.length < 4) {
+                    options.push('Opción ' + String.fromCharCode(65 + options.length));
+                }
+                qs.push({
+                    type: 'multiple',
+                    question: 'Según el contenido, ¿cuál de estas afirmaciones se ajusta mejor al tema?',
+                    options: options.slice(0, 4),
+                    correct: 0,
+                    explanation: base
+                });
+            }
+
+            // 3) Una flashcard básica con el primer fragmento
+            const preview = text.split(' ').slice(0, 15).join(' ');
+            qs.push({
+                type: 'flashcard',
+                question: '📝 Idea clave: ' + preview + '...',
+                answer: text
+            });
+
+            // Limitar entre 5 y 10 preguntas máximo
+            return qs.slice(0, 10);
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (sessionActive) {
+                    const elapsed = Math.floor((Date.now() - sessionStartTime) / 1000);
+                    const minutes = Math.floor(elapsed / 60);
+                    const seconds = elapsed % 60;
+                    document.getElementById('timeDisplay').textContent = 
+                        `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                }
+            }, 1000);
+        }
+
+        function startQuiz() {
+            if (currentQuestionIndex < questions.length) {
+                showQuestion(questions[currentQuestionIndex]);
+            } else {
+                endSession();
+            }
+        }
+
+        function showQuestion(question) {
+            const chatContainer = document.getElementById('chatContainer');
+            
+            if (currentQuestionIndex > 0 && currentQuestionIndex % 5 === 0) {
+                addTutorMessage('🌟 ¡Vas excelente! Sigue así 💪');
+            }
+
+            const typeLabel = {
+                'multiple': 'Opción Múltiple',
+                'truefalse': 'Verdadero/Falso',
+                'flashcard': 'Tarjeta de Memoria',
+                'riddle': 'Adivinanza'
+            }[question.type] || question.type;
+
+            const topicDisplay = selectedTopic ? ` - ${selectedTopic.title}` : '';
+            addTutorMessage(`**Pregunta ${currentQuestionIndex + 1} de ${questions.length}** (${typeLabel})${topicDisplay}`);
+
+            setTimeout(() => {
+                if (question.type === 'multiple' || question.type === 'riddle') {
+                    addTutorMessage(question.question);
+                    setTimeout(() => addMultipleChoiceOptions(question), 300);
+                } else if (question.type === 'truefalse') {
+                    addTutorMessage(question.question);
+                    setTimeout(() => addTrueFalseOptions(question), 300);
+                } else if (question.type === 'flashcard') {
+                    showFlashcard(question);
+                }
+            }, 500);
+        }
+
+        function addMultipleChoiceOptions(question) {
+            const chatContainer = document.getElementById('chatContainer');
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options-container';
+
+            const letters = ['A', 'B', 'C', 'D'];
+            question.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerHTML = `<span class="option-letter">${letters[index]}</span><span class="option-text">${option}</span>`;
+                btn.onclick = () => {
+                    Array.from(optionsDiv.querySelectorAll('.option-btn')).forEach(b => b.disabled = true);
+                    const isCorrect = index === question.correct;
+                    if (isCorrect) {
+                        correctAnswers++;
+                        document.getElementById('correctCount').textContent = correctAnswers;
+                        addTutorMessage('✅ ¡Correcto! ' + question.explanation);
+                    } else {
+                        addTutorMessage('❌ No es correcto. La respuesta es: ' + question.explanation);
+                    }
+                    document.getElementById('questionCount').textContent = currentQuestionIndex + 1;
+                    setTimeout(() => {
+                        currentQuestionIndex++;
+                        startQuiz();
+                    }, 2500);
+                };
+                optionsDiv.appendChild(btn);
+            });
+
+            chatContainer.appendChild(optionsDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function addTrueFalseOptions(question) {
+            const chatContainer = document.getElementById('chatContainer');
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options-container';
+
+            const options = [
+                { text: 'Verdadero', value: true },
+                { text: 'Falso', value: false }
+            ];
+
+            options.forEach((option) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerHTML = `<span class="option-letter">${option.text === 'Verdadero' ? '✓' : '✗'}</span><span class="option-text">${option.text}</span>`;
+                btn.onclick = () => {
+                    Array.from(optionsDiv.querySelectorAll('.option-btn')).forEach(b => b.disabled = true);
+                    const isCorrect = option.value === question.correct;
+                    if (isCorrect) {
+                        correctAnswers++;
+                        document.getElementById('correctCount').textContent = correctAnswers;
+                        addTutorMessage('✅ ¡Correcto! ' + question.explanation);
+                    } else {
+                        addTutorMessage('❌ No es correcto. ' + question.explanation);
+                    }
+                    document.getElementById('questionCount').textContent = currentQuestionIndex + 1;
+                    setTimeout(() => {
+                        currentQuestionIndex++;
+                        startQuiz();
+                    }, 2500);
+                };
+                optionsDiv.appendChild(btn);
+            });
+
+            chatContainer.appendChild(optionsDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function showFlashcard(question) {
+            const chatContainer = document.getElementById('chatContainer');
+            const flashcardDiv = document.createElement('div');
+            flashcardDiv.className = 'flashcard-container';
+            
+            const front = question.question;
+            const back = question.answer;
+            
+            flashcardDiv.innerHTML = `<div>${front}</div>`;
+            flashcardDiv.style.cursor = 'pointer';
+
+            let isFlipped = false;
+            flashcardDiv.addEventListener('click', () => {
+                isFlipped = !isFlipped;
+                flashcardDiv.innerHTML = `<div>${isFlipped ? back : front}</div>`;
+            });
+
+            chatContainer.appendChild(flashcardDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            setTimeout(() => {
+                const btnDiv = document.createElement('div');
+                btnDiv.style.cssText = 'display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; justify-content: center;';
+                
+                const btnGot = document.createElement('button');
+                btnGot.className = 'btn';
+                btnGot.textContent = '✅ Domino';
+                btnGot.onclick = () => {
+                    correctAnswers++;
+                    document.getElementById('correctCount').textContent = correctAnswers;
+                    addTutorMessage('✅ ¡Excelente! Siguiente...');
+                    document.getElementById('questionCount').textContent = currentQuestionIndex + 1;
+                    setTimeout(() => {
+                        currentQuestionIndex++;
+                        startQuiz();
+                    }, 1500);
+                };
+
+                const btnNeed = document.createElement('button');
+                btnNeed.className = 'btn btn-secondary';
+                btnNeed.textContent = '🔄 Revisar';
+                btnNeed.onclick = () => {
+                    addTutorMessage(`📚 Respuesta: ${back}`);
+                    document.getElementById('questionCount').textContent = currentQuestionIndex + 1;
+                    setTimeout(() => {
+                        currentQuestionIndex++;
+                        startQuiz();
+                    }, 2000);
+                };
+
+                btnDiv.appendChild(btnGot);
+                btnDiv.appendChild(btnNeed);
+                chatContainer.appendChild(btnDiv);
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }, 500);
+        }
+
+        function addTutorMessage(text) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message tutor';
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'tutor-avatar';
+            avatar.textContent = '🎓';
+            
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            
+            const messageText = document.createElement('div');
+            messageText.className = 'message-text';
+            
+            const lines = text.split('\n');
+            lines.forEach((line, index) => {
+                messageText.appendChild(document.createTextNode(line));
+                if (index < lines.length - 1) {
+                    messageText.appendChild(document.createElement('br'));
+                }
+            });
+            
+            content.appendChild(messageText);
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(content);
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function endSession() {
+            sessionActive = false;
+            if (timerInterval) clearInterval(timerInterval);
+            
+            addTutorMessage('🎉 ¡Sesión completada!');
+            
+            setTimeout(() => {
+                const percentage = questions.length > 0 ? Math.round((correctAnswers / questions.length) * 100) : 0;
+                let feedback = '';
+                
+                if (percentage >= 90) feedback = '🌟 ¡EXCELENTE! Dominaste perfectamente.';
+                else if (percentage >= 80) feedback = '⭐ ¡Muy bien! Dominio sólido.';
+                else if (percentage >= 70) feedback = '👍 Buen desempeño.';
+                else if (percentage >= 60) feedback = '📚 Aceptable. Repasa más.';
+                else feedback = '💡 ¡Sigue practicando!';
+                
+                const resultsText = `Resultados:\n✅ Correctas: ${correctAnswers}\n📊 Total: ${questions.length}\n📈 Porcentaje: ${percentage}%\n\n${feedback}`;
+                addTutorMessage(resultsText);
+                
+                setTimeout(() => {
+                    showFinalOptions();
+                }, 1500);
+            }, 1000);
+        }
+
+        function showFinalOptions() {
+            const chatContainer = document.getElementById('chatContainer');
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options-container';
+
+            const btn1 = document.createElement('button');
+            btn1.className = 'option-btn';
+            btn1.innerHTML = '<span class="option-letter">1</span><span class="option-text">📚 Otro Tema</span>';
+            btn1.onclick = () => {
+                currentQuestionIndex = 0;
+                correctAnswers = 0;
+                document.getElementById('correctCount').textContent = '0';
+                if (extractedThemes.length > 0) {
+                    addTutorMessage('¿Cuál otro tema deseas repasar?');
+                    showThemeSelection(extractedThemes);
+                }
+            };
+
+            const btn2 = document.createElement('button');
+            btn2.className = 'option-btn';
+            btn2.innerHTML = '<span class="option-letter">2</span><span class="option-text">🔄 Repetir Tema</span>';
+            btn2.onclick = () => {
+                currentQuestionIndex = 0;
+                correctAnswers = 0;
+                document.getElementById('correctCount').textContent = '0';
+                startQuiz();
+            };
+
+            optionsDiv.appendChild(btn1);
+            optionsDiv.appendChild(btn2);
+            chatContainer.appendChild(optionsDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // ============================================
+        // PDF FUNCTIONS
+        // ============================================
+        function setupPdfUpload() {
+            const pdfUpload = document.getElementById('pdfUpload');
+            const pdfInput = document.getElementById('pdfInput');
+            
+            pdfUpload.addEventListener('click', () => pdfInput.click());
+            pdfUpload.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                pdfUpload.classList.add('drag-over');
+            });
+            pdfUpload.addEventListener('dragleave', () => {
+                pdfUpload.classList.remove('drag-over');
+            });
+            pdfUpload.addEventListener('drop', (e) => {
+                e.preventDefault();
+                pdfUpload.classList.remove('drag-over');
+                if (e.dataTransfer.files.length > 0) {
+                    handlePdfFile(e.dataTransfer.files[0]);
+                }
+            });
+            pdfInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handlePdfFile(e.target.files[0]);
+                }
+            });
+        }
+
+        async function handlePdfFile(file) {
+            if (!file.type.includes('pdf')) {
+                alert('Por favor selecciona un PDF válido');
+                return;
+            }
+            
+            pdfFileName = file.name;
+            document.getElementById('pdfFileName').textContent = `📄 ${file.name}`;
+            
+            const pdfLoading = document.getElementById('pdfLoading');
+            pdfLoading.innerHTML = '⏳ Procesando...';
+            pdfLoading.style.display = 'flex';
+            
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                await extractPdfText(arrayBuffer);
+                
+                pdfLoading.innerHTML = '✅ PDF cargado';
+                setTimeout(() => {
+                    pdfLoading.style.display = 'none';
+                }, 2000);
+                
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('startBtn').style.opacity = '1';
+                document.getElementById('startBtn').style.cursor = 'pointer';
+                
+            } catch (error) {
+                pdfLoading.innerHTML = '❌ Error al cargar';
+                console.error('Error:', error);
+            }
+        }
+
+        async function extractPdfText(arrayBuffer) {
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let text = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                text += textContent.items.map(item => item.str).join(' ') + '\n';
+            }
+            pdfText = text;
+        }
+
+        // ============================================
+        // LISTENERS
+        // ============================================
+        document.getElementById('duration').addEventListener('input', (e) => {
+            document.getElementById('durationValue').textContent = e.target.value;
+        });
+
+        window.addEventListener('load', () => {
+            setupPdfUpload();
+            initializeAudio();
+        });
+    </script>
+</body>
+</html>
